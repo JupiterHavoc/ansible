@@ -484,6 +484,9 @@ class _AnsibleLazyTemplateList(_AnsibleTaggedList, _AnsibleLazyTemplateMixin):
             yield self[idx]
 
     def __add__(self, other):
+        if isinstance(other, Marker):
+            return NotImplemented
+
         if self._is_not_lazy_combine_candidate(other):
             # When other is lazy with a different templar/options, it cannot be lazily combined with self and a plain list must be returned.
             # If other is a list, de-lazify both, otherwise just let the operation fail.
@@ -505,6 +508,9 @@ class _AnsibleLazyTemplateList(_AnsibleTaggedList, _AnsibleLazyTemplateMixin):
         return _AnsibleLazyTemplateList(_LazyValueSource(source=other_add(self), templar=self._templar, lazy_options=self._lazy_options))
 
     def __mul__(self, other):
+        if isinstance(other, Marker):
+            return NotImplemented
+
         return _AnsibleLazyTemplateList(_LazyValueSource(source=super().__mul__(other), templar=self._templar, lazy_options=self._lazy_options))
 
     def __rmul__(self, other):

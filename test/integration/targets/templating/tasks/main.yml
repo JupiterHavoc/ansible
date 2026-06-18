@@ -51,6 +51,26 @@
       - r is failed
       - "'keyword argument repeated' in r.msg"
 
+- name: Ensure that lazy list operations surface first marker
+  debug:
+    msg: "{{ test_cases[item] }}"
+  loop: "{{ range(0, test_cases | length) | list }}"
+  vars:
+    lazy_list: []
+    dispatch_error: "{{ lookup('vars', 'v1', default='', default='') }}"
+    test_cases:
+      - "{{ lazy_list + dispatch_error }}"
+      - "{{ lazy_list * dispatch_error[0] }}"
+  ignore_errors: true
+  register: r
+
+- assert:
+    msg: "{{ r.results[item].msg }}"
+    that:
+      - r.results[item] is failed
+      - "'keyword argument repeated' in r.results[item].msg"
+  loop: "{{ range(0, r.results | length) | list }}"
+
 - name: ensure nested indirect templating is lazy (only recurse to render containers with templated when one is leaving the template system)
   vars:
     tripwire_file: "{{ output_dir ~ '/bang' }}"
