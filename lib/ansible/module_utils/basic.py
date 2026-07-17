@@ -172,6 +172,8 @@ from ansible.module_utils.common.warnings import (
     warn,
 )
 
+from ansible.module_utils._internal import _debug
+
 # Note: When getting Sequence from collections, it matches with strings. If
 # this matters, make sure to check for strings before checking for sequencetype
 SEQUENCETYPE = frozenset, KeysView, Sequence
@@ -465,6 +467,18 @@ class AnsibleModule(object):
 
         # finally, make sure we're in a logical working dir
         self._set_cwd()
+
+        # Register the stacktrace dump signal handler, using a path under remote_tmp as the location for the files.
+        # Note that since self.tmpdir is accessed here, this needs to occur after self._tmpdir is defined.
+        self._trace_dir = os.path.abspath(os.path.join(self.tmpdir, '../debug'))
+        try:
+            os.makedirs(self._trace_dir, mode=0o700, exist_ok=True)
+        except OSError as ex:
+            self.error_as_warning(
+                msg=f"Unable to create stacktrace dump directory {self._trace_dir!r}, falling back to system default.",
+            )
+            self._trace_dir = None
+        _debug.register_for_stacktrace(self._trace_dir)
 
     @property
     def tmpdir(self):
